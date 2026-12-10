@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -14,7 +15,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
-import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -47,18 +47,39 @@ class MainActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             useWideViewPort = true
             loadWithOverviewMode = true
+            allowFileAccess = true
+            allowContentAccess = true
+            allowFileAccessFromFileURLs = true
+            allowUniversalAccessFromFileURLs = true
         }
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
-                return if (uri.host == "alakraf-library.pages.dev") {
-                    false
-                } else {
-                    try { startActivity(Intent(Intent.ACTION_VIEW, uri)); true }
-                    catch (_: Exception) { false }
+                if (uri.scheme == "file") return false
+
+                if (uri.host == "alakraf-library.pages.dev") {
+                    val path = uri.path?.removePrefix("/")?.takeIf { it.isNotBlank() } ?: "index.html"
+                    val suffix = buildString {
+                        uri.encodedQuery?.let { append("?").append(it) }
+                        uri.encodedFragment?.let { append("#").append(it) }
+                    }
+                    view?.loadUrl("file:///android_asset/site/$path$suffix")
+                    return true
                 }
+
+                if (uri.scheme == "http" || uri.scheme == "https") {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        return true
+                    } catch (_: Exception) {
+                        return false
+                    }
+                }
+                return false
             }
         }
+
         chromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 progress.progress = newProgress
@@ -83,8 +104,9 @@ class MainActivity : Activity() {
             }
         }
         webView.webChromeClient = chromeClient
+
         if (savedInstanceState == null) {
-            webView.loadUrl("https://alakraf-library.pages.dev/#home")
+            webView.loadUrl("file:///android_asset/site/index.html#home")
         } else {
             webView.restoreState(savedInstanceState)
         }
