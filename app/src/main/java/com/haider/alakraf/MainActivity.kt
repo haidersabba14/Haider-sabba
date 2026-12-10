@@ -22,6 +22,7 @@ class MainActivity : Activity() {
     private var fullscreenView: View? = null
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private lateinit var root: FrameLayout
+    private lateinit var chromeClient: WebChromeClient
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +59,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        webView.webChromeClient = object : WebChromeClient() {
+        chromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 progress.progress = newProgress
                 progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
@@ -81,6 +82,7 @@ class MainActivity : Activity() {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
             }
         }
+        webView.webChromeClient = chromeClient
         if (savedInstanceState == null) {
             webView.loadUrl("https://alakraf-library.pages.dev/#home")
         } else {
@@ -96,7 +98,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
         if (fullscreenView != null) {
-            webView.webChromeClient?.onHideCustomView()
+            chromeClient.onHideCustomView()
         } else if (webView.canGoBack()) {
             webView.goBack()
         } else {
